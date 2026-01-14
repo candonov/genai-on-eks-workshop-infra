@@ -38,7 +38,7 @@ Before deploying this infrastructure, ensure you have:
 ### 1. Navigate to the Terraform Directory
 
 ```bash
-cd infra/workshops/genai-on-eks/terraform
+cd terraform
 ```
 
 ### 2. Initialize Terraform
