@@ -33,76 +33,7 @@ Before deploying this infrastructure, ensure you have:
    kubectl version --client
    ```
 
-4. **AWS Account Permissions** - Your AWS credentials must have permissions to create:
-
-   - EKS clusters and node groups
-   - VPC, subnets, and networking resources
-   - IAM roles and policies
-   - S3 buckets
-   - CloudWatch log groups
-
-5. **Sufficient AWS Service Quotas** - Ensure your account has adequate quotas for:
-   - EKS clusters
-   - EC2 instances (especially GPU instances like g6e.2xlarge)
-   - VPC resources
-   - Elastic IPs (if using NAT gateways)
-
-## What Gets Created
-
-### Networking
-
-- VPC with public and private subnets across multiple availability zones
-- NAT Gateway for private subnet internet access
-- Internet Gateway for public subnet access
-- Route tables and security groups
-
-### EKS Cluster
-
-- EKS Auto Mode cluster (Kubernetes 1.34)
-- Cluster endpoint with public and private access
-- EKS addons:
-  - metrics-server
-  - aws-mountpoint-s3-csi-driver
-
-### Compute Resources
-
-- **Auto Mode Node Pools**: `general-purpose` and `system` pools managed by EKS
-- **Custom GPU NodePool**: Additional Karpenter-managed GPU node pool with:
-  - Support for GPU instance types (default: g6e.2xlarge)
-  - Taints for GPU workloads
-  - Optimized for AI/ML workloads
-  - Auto-scaling based on demand
-
-### Storage
-
-- S3 bucket for model storage (named: `genai-models-<account-id>`)
-- S3 CSI driver for mounting S3 buckets as Kubernetes volumes
-- IAM roles and policies for S3 access
-- Kubernetes PersistentVolume and PersistentVolumeClaim for model storage
-
-### Observability
-
-- **Kube Prometheus Stack** with:
-  - Prometheus for metrics collection
-  - Grafana for visualization (default password: `notforproductionuse`)
-  - AlertManager for alerting
-  - Node exporters and kube-state-metrics
-- **Grafana Operator** for managing Grafana instances
-- **Pre-configured Dashboards**:
-  - vLLM metrics dashboard
-  - Ray default dashboard
-  - Ray Serve dashboard
-  - Ray Serve deployment dashboard
-  - DCGM (GPU metrics) dashboard
-
-### IAM & Security
-
-- EKS cluster IAM role
-- Node IAM role with required policies
-- S3 CSI driver IAM role
-- Pod Identity associations for workload access to AWS services
-
-## How to Execute
+## How to Deploy
 
 ### 1. Navigate to the Terraform Directory
 
