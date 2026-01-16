@@ -53,7 +53,7 @@ variable "model_storage_size" {
 variable "model_prefix" {
   description = "S3 prefix for model files"
   type        = string
-  default     = "mistral-7b-v0-3/"
+  default     = "mistral-8b/"
 }
 
 variable "default_node_instance_types" {
