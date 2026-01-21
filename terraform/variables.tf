@@ -120,3 +120,20 @@ variable "common_tags" {
     ManagedBy   = "terraform"
   }
 }
+
+################################################################################
+# Ministral-8B / Prompt Engineering Variables
+################################################################################
+
+variable "hf_token" {
+  description = "Hugging Face API token for accessing gated models (Ministral-8B). Set via TF_VAR_hf_token environment variable. Required for Ministral-8B deployment."
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "deploy_ministral" {
+  description = "Whether to deploy Ministral-8B infrastructure. Requires hf_token to be set."
+  type        = bool
+  default     = true
+}
