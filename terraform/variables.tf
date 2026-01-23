@@ -47,13 +47,13 @@ variable "s3_bucket_prefix" {
 variable "model_storage_size" {
   description = "Size of the model storage PV"
   type        = string
-  default     = "20Gi"
+  default     = "50Gi"
 }
 
 variable "model_prefix" {
   description = "S3 prefix for model files"
   type        = string
-  default     = "mistral-7b-v0-3/"
+  default     = "ministral-8b/"
 }
 
 variable "default_node_instance_types" {

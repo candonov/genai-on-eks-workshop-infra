@@ -1,0 +1,123 @@
+################################################################################
+# Ministral-8B 
+################################################################################
+
+
+################################################################################
+# vLLM Deployment for Ministral-8B
+################################################################################
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ministral-8b
+  namespace: default
+  labels:
+    app: ministral-8b
+    app.kubernetes.io/name: ministral-8b
+    app.kubernetes.io/component: inference
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ministral-8b
+  template:
+    metadata:
+      labels:
+        app: ministral-8b
+    spec:
+      containers:
+        - name: vllm
+          image: public.ecr.aws/deep-learning-containers/vllm:0.13.0-gpu-py312-ec2-soci
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              vllm serve /models/ministral-8b \
+                --served-model-name ministral-8b \
+                --host 0.0.0.0 \
+                --port 8000 \
+                --max-model-len 8192 \
+                --tokenizer-mode mistral
+          env:
+            - name: VLLM_LOGGING_LEVEL
+              value: "INFO"
+          ports:
+            - containerPort: 8000
+              protocol: TCP
+          resources:
+            limits:
+              nvidia.com/gpu: 1
+            requests:
+              cpu: "2"
+              memory: "16Gi"
+              nvidia.com/gpu: 1
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 300
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 300
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 5
+          volumeMounts:
+            - name: model-storage
+              mountPath: /models
+              readOnly: true
+      volumes:
+        - name: model-storage
+          persistentVolumeClaim:
+            claimName: mistral-model-pvc
+      tolerations:
+      - key: "nvidia.com/gpu"
+        operator: "Exists"
+        effect: "NoSchedule"
+      nodeSelector:
+        nvidia.com/gpu.present: "true"
+
+################################################################################
+# Service for vLLM
+################################################################################
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ministral-8b
+  labels:
+    app: ministral-8b
+    app.kubernetes.io/name: ministral-8b
+    app.kubernetes.io/component: inference
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+      protocol: TCP
+  selector:
+    app: ministral-8b
+
+################################################################################
+# ServiceMonitor for Prometheus metrics (vLLM exposes /metrics)
+################################################################################
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ministral-8b
+  labels:
+    app: ministral-8b
+spec:
+  selector:
+    matchLabels:
+      app: ministral-8b
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
