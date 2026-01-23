@@ -44,26 +44,30 @@ resource "kubectl_manifest" "job_model_download" {
             - |
               set -e
               pip install -q huggingface_hub boto3
+
+              export MODEL_PREFIX="${trimsuffix(var.model_prefix, "/")}"
+              export LOCAL_DIR="/tmp/$MODEL_PREFIX"
               
-              echo "Downloading Mistral-7B-Instruct-v0.3 from HuggingFace..."
-              python3 -c "from huggingface_hub import snapshot_download; snapshot_download('mistralai/Mistral-7B-Instruct-v0.3', local_dir='/tmp/mistral-7b')"
+              echo "Downloading Ministral-3-8B-Instruct-2512 from HuggingFace..."
+              python3 -c "from huggingface_hub import snapshot_download; snapshot_download('mistralai/Ministral-3-8B-Instruct-2512', local_dir='$LOCAL_DIR')"
               
               echo "Uploading to S3 bucket: ${aws_s3_bucket.model_storage.bucket}"
-              python3 << 'EOF'
+              python3 << EOF
               import boto3
               import os
               from pathlib import Path
-              
+
               s3 = boto3.client('s3')
               bucket = "${aws_s3_bucket.model_storage.bucket}"
-              local_dir = Path("/tmp/mistral-7b")
-              
+              model_prefix = os.environ['MODEL_PREFIX']
+              local_dir = Path(os.environ['LOCAL_DIR'])
+
               for file_path in local_dir.rglob("*"):
                   if file_path.is_file():
-                      s3_key = f"mistral-7b-v0-3/{file_path.relative_to(local_dir)}"
+                      s3_key = f"{model_prefix}/{file_path.relative_to(local_dir)}"
                       print(f"Uploading {file_path.name}...")
                       s3.upload_file(str(file_path), bucket, s3_key)
-              
+
               print("Upload complete!")
               EOF
             resources:

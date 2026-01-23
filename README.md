@@ -96,6 +96,66 @@ kubectl port-forward -n monitoring svc/kube-prometheus-stack-grafana 3000:3000
 
 Then open http://localhost:3000 in your browser (username: `admin`, password: `notforproductionuse` or your custom password).
 
+### 8. Create On-Demand Capacity Reservation (ODCR)
+
+To ensure GPU instance availability, create an On-Demand Capacity Reservation:
+
+1. Navigate to the EC2 console → Capacity Reservations → Create capacity reservation
+2. Configure the reservation with the following settings:
+   - **Instance type**: `g6e.2xlarge` (the GPU instance type used in this workshop)
+   - **Platform**: Linux/UNIX
+   - **Availability Zone**: Select any available zone in your region
+   - **Instance count**: 1 (minimum required for the workshop)
+   - **Reservation ends**: Select "Manually" if you want to control when to end the reservation
+   - **Instance eligibility**: "Open" (allows any account with access to use the reservation)
+3. Click **Create**
+
+### 9. Configure Karpenter NodeClass with ODCR
+
+Get the ODCR ID using the region from Terraform outputs:
+
+```bash
+export AWS_REGION=$(terraform output -raw region)
+export ODCR_ID=$(aws ec2 describe-capacity-reservations --region $AWS_REGION --filters "Name=state,Values=active" --query "CapacityReservations[0].CapacityReservationId" --output text)
+echo $ODCR_ID
+```
+
+Update the Karpenter NodeClass to use the ODCR:
+
+**Option 1: Edit the NodeClass directly**
+```bash
+kubectl edit nodeclass gpu
+```
+
+Add the following under `spec`:
+```yaml
+spec:
+  capacityReservationSelectorTerms:
+  - id: <your-odcr-id>
+```
+
+**Option 2: Patch the NodeClass**
+```bash
+kubectl patch nodeclass gpu --type='json' -p='[{"op": "add", "path": "/spec/capacityReservationSelectorTerms", "value": [{"id": "'$ODCR_ID'"}]}]'
+```
+
+### 10. Deploy Ministral-8B Model
+
+Apply the Ministral-8B deployment:
+
+```bash
+kubectl apply -f ministral-8b.yaml
+```
+
+Monitor the deployment:
+
+```bash
+kubectl get pods -l app=ministral-8b -w
+kubectl logs -f -l app=ministral-8b
+```
+
+The model will take several minutes to load. Once ready, you should see "Uvicorn running on..." in the logs.
+
 ## Outputs
 
 After successful deployment, Terraform provides several useful outputs:
