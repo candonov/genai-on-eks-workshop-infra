@@ -48,7 +48,7 @@ spec:
               nvidia.com/gpu: 1
             requests:
               cpu: "2"
-              memory: "16Gi"
+              memory: "1Gi"
               nvidia.com/gpu: 1
           livenessProbe:
             httpGet:
@@ -78,8 +78,6 @@ spec:
       - key: "nvidia.com/gpu"
         operator: "Exists"
         effect: "NoSchedule"
-      nodeSelector:
-        nvidia.com/gpu.present: "true"
 
 ################################################################################
 # Service for vLLM
