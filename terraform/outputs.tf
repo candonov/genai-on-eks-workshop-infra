@@ -229,6 +229,64 @@ output "deployment_summary" {
   value = {
     cluster_name = module.eks.cluster_name
     s3_bucket    = aws_s3_bucket.model_storage.bucket
-    region = local.region
+    region       = local.region
   }
+}
+
+################################################################################
+# Ministral-8B / Prompt Engineering Outputs
+################################################################################
+
+output "ministral_namespace" {
+  description = "Kubernetes namespace for Ministral-8B deployment"
+  value       = "ministral"
+}
+
+output "ministral_service_name" {
+  description = "Kubernetes service name for Ministral-8B vLLM"
+  value       = "ministral-8b"
+}
+
+output "ministral_port_forward_command" {
+  description = "Command to port-forward to Ministral-8B vLLM service"
+  value       = "kubectl port-forward -n ministral svc/ministral-8b 8000:8000"
+}
+
+output "ministral_test_command" {
+  description = "Command to test Ministral-8B API after port-forwarding"
+  value       = "curl http://localhost:8000/v1/models"
+}
+
+output "prompt_engineering_setup" {
+  description = "Quick setup instructions for prompt engineering notebooks"
+  value       = <<-EOT
+
+    ========================================
+    Prompt Engineering Workshop Setup
+    ========================================
+
+    1. Configure kubectl:
+       aws eks update-kubeconfig --region ${local.region} --name ${module.eks.cluster_name}
+
+    2. Wait for model download job to complete:
+       kubectl get jobs -n ministral -w
+
+    3. Check vLLM pod status:
+       kubectl get pods -n ministral -w
+
+    4. Port-forward to access vLLM:
+       kubectl port-forward -n ministral svc/ministral-8b 8000:8000
+
+    5. Test the API:
+       curl http://localhost:8000/v1/models
+
+    6. Set environment variables for notebooks:
+       export ENDPOINT_URL=http://localhost:8000
+       export MODEL_NAME=ministral-8b
+
+    7. Run the notebooks in order:
+       00_setup.ipynb through 09_putting_it_all_together.ipynb
+
+    ========================================
+  EOT
 }
